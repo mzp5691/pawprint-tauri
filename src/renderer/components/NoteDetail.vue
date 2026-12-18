@@ -65,6 +65,9 @@
 <script setup>
 import { onMounted, onUnmounted } from 'vue'
 import { useNoteEditor } from '../composables/use-note-editor'
+import { useAutoHide } from '../composables/use-auto-hide'
+
+const autoHide = useAutoHide()
 
 const props = defineProps({
   noteId: {
@@ -90,8 +93,12 @@ const {
 onMounted(async () => {
   await load()
   await startBoundsTracking()
+  await autoHide.startAutoHide()
 })
-onUnmounted(dispose)
+onUnmounted(() => {
+  autoHide.stopAutoHide()
+  void dispose()
+})
 </script>
 
 <style scoped>

@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { desktopApi } from '../services/desktop-api'
+import { shouldSkipBoundsSave } from './use-auto-hide'
 
 const DEFAULTS = Object.freeze({
   theme: 'light',
@@ -123,20 +124,39 @@ export function usePreferences({ onError = console.error } = {}) {
     const bounds = await desktopApi.window.getBounds()
     if (!bounds || !desktopApi.isTauri) return
 
+    const x = Number(bounds.x)
+    const y = Number(bounds.y)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return
+
     const { getCurrentWindow } = await import('@tauri-apps/api/window')
+    const { PhysicalPosition, PhysicalSize } = await import('@tauri-apps/api/dpi')
     const window = getCurrentWindow()
-    if (Number.isFinite(bounds.x) && Number.isFinite(bounds.y)) {
-      await window.setPosition({ x: bounds.x, y: bounds.y })
-    }
-    if (Number.isFinite(bounds.width) && Number.isFinite(bounds.height)) {
-      await window.setSize({ width: bounds.width, height: bounds.height })
+    const [scale, currentSize] = await Promise.all([window.scaleFactor(), window.innerSize()])
+
+    const left = (window.screen?.availLeft || 0) * scale
+    const top = (window.screen?.availTop || 0) * scale
+    const right = left + (window.screen?.availWidth || window.screen?.width || 0) * scale
+    const bottom = top + (window.screen?.availHeight || window.screen?.height || 0) * scale
+
+    const visibleWidth = Math.min(x + currentSize.width, right) - Math.max(x, left)
+    const visibleHeight = Math.min(y + currentSize.height, bottom) - Math.max(y, top)
+    if (visibleWidth < 100 * scale || visibleHeight < 50 * scale) return
+
+    await window.setPosition(new PhysicalPosition(Math.round(x), Math.round(y)))
+
+    const savedWidth = Number(bounds.width)
+    const savedHeight = Number(bounds.height)
+    if (Number.isFinite(savedWidth) && Number.isFinite(savedHeight)) {
+      const width = Math.min(Math.max(savedWidth, 280 * scale), right - left)
+      const height = Math.min(Math.max(savedHeight, 320 * scale), bottom - top)
+      await window.setSize(new PhysicalSize(Math.round(width), Math.round(height)))
     }
   }
 
   async function saveBounds() {
     clearTimeout(boundsTimer)
     boundsTimer = null
-    if (!desktopApi.isTauri) return
+    if (!desktopApi.isTauri || shouldSkipBoundsSave()) return
 
     const { getCurrentWindow } = await import('@tauri-apps/api/window')
     const window = getCurrentWindow()
@@ -151,6 +171,7 @@ export function usePreferences({ onError = console.error } = {}) {
 
   function scheduleBoundsSave() {
     clearTimeout(boundsTimer)
+    if (shouldSkipBoundsSave()) return
     boundsTimer = setTimeout(() => void saveBounds().catch(error => {
       report(error, '无法保存窗口位置')
     }), BOUNDS_DELAY_MS)

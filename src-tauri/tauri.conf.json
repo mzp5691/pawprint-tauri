@@ -17,7 +17,6 @@
         "width": 280,
         "height": 600,
         "minWidth": 280,
-        "maxWidth": 280,
         "minHeight": 320,
         "center": true,
         "resizable": true,

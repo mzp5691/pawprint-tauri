@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { createNoteDraft } from '../domain/note.mjs'
 import { desktopApi } from '../services/desktop-api'
+import { shouldSkipBoundsSave } from './use-auto-hide'
 
 const UPDATE_DELAY_MS = 450
 const BOUNDS_DELAY_MS = 250
@@ -92,7 +93,7 @@ export function useNoteEditor(noteId) {
   async function saveBounds() {
     clearTimeout(boundsTimer)
     boundsTimer = null
-    if (!desktopApi.isTauri) return
+    if (!desktopApi.isTauri || shouldSkipBoundsSave()) return
 
     const { getCurrentWindow } = await import('@tauri-apps/api/window')
     const window = getCurrentWindow()
@@ -107,6 +108,7 @@ export function useNoteEditor(noteId) {
 
   function scheduleBoundsSave() {
     clearTimeout(boundsTimer)
+    if (shouldSkipBoundsSave()) return
     boundsTimer = setTimeout(() => void saveBounds().catch(error => {
       console.error('Unable to save note bounds', error)
     }), BOUNDS_DELAY_MS)

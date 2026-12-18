@@ -183,16 +183,28 @@
         </div>
       </div>
     </div>
+
+    <div v-if="deleteDraft.open" class="modal-overlay delete-overlay" @click.self="cancelDelete">
+      <div class="confirm-modal" @click.stop>
+        <div class="confirm-title">删除{{ deleteDraft.label }}？</div>
+        <div class="confirm-message">确定要删除这个{{ deleteDraft.label }}吗？此操作无法撤销。</div>
+        <div class="modal-actions confirm-actions">
+          <button class="modal-btn cancel" @click="cancelDelete">取消</button>
+          <button class="modal-btn danger" @click="removeConfirmed">删除</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ACCENT_COLOR_OPTIONS, NOTE_TYPE_OPTIONS, THEME_OPTIONS } from '../config/ui-options'
 import { useNoteManager } from '../composables/use-note-manager'
 import { usePreferences } from '../composables/use-preferences'
 
 const showMenu = ref(false)
+const deleteDraft = reactive({ open: false, noteId: null, label: '便签' })
 const preferencesError = ref('')
 const preferences = usePreferences({
   onError: (_error, context) => { preferencesError.value = context }
@@ -272,8 +284,20 @@ function handleNoteBlur(noteId) {
 }
 
 function confirmDelete(noteId, note) {
-  const label = note.type === 'reminder' ? '提醒' : '便签'
-  if (window.confirm(`确定要删除这个${label}吗？`)) void deleteNote(noteId)
+  deleteDraft.noteId = noteId
+  deleteDraft.label = note.type === 'reminder' ? '提醒' : '便签'
+  deleteDraft.open = true
+}
+
+function cancelDelete() {
+  deleteDraft.open = false
+  deleteDraft.noteId = null
+}
+
+async function removeConfirmed() {
+  const noteId = deleteDraft.noteId
+  cancelDelete()
+  if (noteId) await deleteNote(noteId)
 }
 
 function toggleNotePin(noteId, note) {
@@ -304,7 +328,10 @@ function closeMenu(event) {
 }
 
 function handleKeydown(event) {
-  if (event.key === 'Escape') closeMenu()
+  if (event.key !== 'Escape') return
+  if (deleteDraft.open) cancelDelete()
+  else if (reminderDraft.open) closeReminder()
+  else closeMenu()
 }
 
 async function refreshOnFocus() {

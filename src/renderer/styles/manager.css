@@ -509,8 +509,9 @@ html, body, #app {
 .reminder-modal {
   background: var(--card-bg);
   border-radius: 12px;
-  padding: 20px;
-  width: 280px;
+  padding: 16px;
+  width: calc(100vw - 40px);
+  max-width: 240px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
@@ -589,4 +590,51 @@ html, body, #app {
 
 .modal-btn.cancel:hover {
   background: var(--card-border);
+}
+
+.delete-overlay {
+  z-index: 1100;
+}
+
+.confirm-modal {
+  width: calc(100vw - 40px);
+  max-width: 220px;
+  padding: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.confirm-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.confirm-message {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.confirm-actions {
+  margin-top: 12px;
+  gap: 6px;
+}
+
+.confirm-actions .modal-btn {
+  padding: 7px 8px;
+}
+
+.modal-btn.danger {
+  background: #e53935;
+  color: #fff;
+}
+
+.modal-btn.danger:hover {
+  background: #c62828;
 }
